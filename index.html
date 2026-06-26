@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RH Booth — Premium Photo Box Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=Syne:wght@700;800&family=Libre+Barcode+39+Text&family=Special+Elite&family=Space+Grotesk:wght@700&display=swap"
+        rel="stylesheet">
+    <!-- Pustaka QR Code Generator -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #FDFBF7;
+            color: #1A1A1A;
+        }
+
+        .font-syne {
+            font-family: 'Syne', sans-serif;
+        }
+
+        /* --- ALL ORIGINAL CAMERA FILTERS --- */
+        .filter-normal { filter: none; }
+        .filter-bw { filter: grayscale(1) contrast(1.3); }
+        .filter-retro { filter: sepia(0.6) contrast(1.1) brightness(0.9); }
+        .filter-cyber { filter: hue-rotate(90deg) saturate(1.8) contrast(1.1); }
+        .filter-warm { filter: sepia(0.3) saturate(1.6) contrast(1); }
+        .filter-lofi { filter: saturate(0.7) contrast(1.5) brightness(0.9) hue-rotate(-10deg); }
+        .filter-glitch { filter: contrast(1.7) saturate(1.4) hue-rotate(15deg); }
+        .filter-candy { filter: saturate(2) contrast(1.2) hue-rotate(330deg); }
+
+        /* --- EXPANDED FRAME THEMES --- */
+        .frame-white { background-color: #FFFFFF; color: #1A1A1A; }
+        .frame-dark { background-color: #1A1A1A; color: #FDFBF7; }
+        .frame-cream { background-color: #F4EBE1; color: #6E5A44; }
+        .frame-neon { background-color: #0F172A; color: #38BDF8; border: 2px solid #38BDF8; }
+        .frame-magazine { background-color: #FFFFFF; color: #1A1A1A; font-family: 'Syne', sans-serif; }
+        .frame-snapshot { background-color: #F8FAFC; color: #334155; font-family: 'Special Elite', cursive; }
+        .frame-punk { background-color: #E11D48; color: #111827; font-family: 'Libre Barcode 39 Text', cursive; }
+        .frame-pixel { background-color: #111827; color: #FBBF24; }
+        .frame-denim { background-color: #1E3A8A; color: #93C5FD; border: 2px dashed #93C5FD; }
+        .frame-tokyo { background-color: #2E1065; color: #F472B6; font-family: 'Space Grotesk', sans-serif; }
+
+        .noise {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            opacity: 0.12; pointer-events: none;
+            background-image: url('data:image/svg+xml,%3Csvg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg"%3%3Cfilter id="noiseFilter"%3%3CfeTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" /%3%3Cfilter%3%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)"/%3%3C/svg%3%3E');
+        }
+
+        .vertical-text-left { writing-mode: vertical-lr; transform: rotate(180deg); }
+        .vertical-text-right { writing-mode: vertical-rl; }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col items-center justify-between p-4 md:p-6 bg-[#FAF8F5]">
+
+    <header class="text-center w-full max-w-6xl flex justify-between items-center border-b border-stone-200 pb-3 mb-4">
+        <h1 class="text-2xl font-syne font-extrabold tracking-tight text-stone-900">RH<span>BOOTH.</span></h1>
+        <p class="text-[10px] tracking-widest uppercase text-stone-400 font-semibold">Premium Smart Capsule V2</p>
+    </header>
+
+    <main class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start my-auto">
+
+        <!-- PANEL KONTROL KIRI -->
+        <div class="lg:col-span-7 flex flex-col space-y-4 bg-white p-5 rounded-2xl border border-stone-200/60 shadow-sm">
+
+            <!-- VIEWFINDER CAM -->
+            <div class="relative w-full aspect-[4/3] bg-stone-950 rounded-xl overflow-hidden shadow-inner">
+                <video id="video" autoplay playsinline class="w-full h-full object-cover -scale-x-100 filter-normal"></video>
+
+                <div id="guide-wide" class="absolute inset-x-0 top-0 bottom-0 border-y-[35px] border-black/50 pointer-events-none hidden transition-all"></div>
+                <div id="guide-cinema" class="absolute inset-y-0 left-0 right-0 border-x-[65px] border-black/50 pointer-events-none hidden transition-all"></div>
+
+                <div id="countdown" class="absolute inset-0 flex items-center justify-center bg-black/50 text-white text-7xl font-syne hidden z-20">3</div>
+                <div class="absolute top-3 left-3 bg-black/70 text-white px-2.5 py-1 rounded-full text-[10px] tracking-wider uppercase font-medium z-20">
+                    Foto ke: <span id="slot-count" class="font-bold">0</span> / 4
+                </div>
+            </div>
+
+            <!-- MENU SETTING -->
+            <div class="space-y-4">
+                <!-- 1. SELEKSI PERANGKAT KAMERA -->
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5">📷 1. Pilih Perangkat Kamera</label>
+                    <select id="camera-select" onchange="switchCamera(this.value)" class="w-full p-2.5 text-xs border border-stone-200 bg-stone-50 rounded-xl font-medium focus:outline-none focus:ring-1 focus:ring-stone-400">
+                        <option value="">Memindai perangkat kamera...</option>
+                    </select>
+                </div>
+
+                <!-- 2. FILTER TONE EFEK -->
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5">🎬 2. Filter Tone Efek</label>
+                    <div class="flex space-x-1.5 overflow-x-auto pb-1 scrollbar-thin">
+                        <button onclick="setFilter('normal')" class="px-3 py-1.5 text-xs rounded-full border border-stone-200 bg-stone-50 whitespace-nowrap hover:bg-stone-100">Normal</button>
+                        <button onclick="setFilter('bw')" class="px-3 py-1.5 text-xs rounded-full border border-stone-200 bg-stone-50 whitespace-nowrap hover:bg-stone-100">Mono B&W</button>
+                        <button onclick="setFilter('retro')" class="px-3 py-1.5 text-xs rounded-full border border-stone-200 bg-stone-50 whitespace-nowrap hover:bg-stone-100">Vint Retro</button>
+                        <button onclick="setFilter('cyber')" class="px-3 py-1.5 text-xs rounded-full border border-stone-200 bg-stone-50 whitespace-nowrap hover:bg-stone-100">Cyberpunk</button>
+                        <button onclick="setFilter('warm')" class="px-3 py-1.5 text-xs rounded-full border border-stone-200 bg-stone-50 whitespace-nowrap hover:bg-stone-100">Warm</button>
+                        <button onclick="setFilter('lofi')" class="px-3 py-1.5 text-xs rounded-full border border-stone-200 bg-stone-50 whitespace-nowrap hover:bg-stone-100">Lo-Fi Film</button>
+                        <button onclick="setFilter('glitch')" class="px-3 py-1.5 text-xs rounded-full border border-stone-200 bg-stone-50 whitespace-nowrap hover:bg-stone-100">Glitch</button>
+                        <button onclick="setFilter('candy')" class="px-3 py-1.5 text-xs rounded-full border border-stone-200 bg-stone-50 whitespace-nowrap hover:bg-stone-100">Candy Pop</button>
+                    </div>
+                </div>
+
+                <!-- 3. KONFIGURASI CETAK LAYOUT -->
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5">📐 3. Konfigurasi Cetak Layout</label>
+                    <div class="grid grid-cols-4 gap-1.5 md:grid-cols-7">
+                        <button id="layout-vertical-btn" onclick="setLayout('vertical')" class="px-1 py-2 text-[11px] font-semibold rounded-xl border border-stone-300 bg-white">4-Strip V</button>
+                        <button id="layout-grid-btn" onclick="setLayout('grid')" class="px-1 py-2 text-[11px] font-semibold rounded-xl border border-stone-300 bg-white">Grid 2x2</button>
+                        <button id="layout-wide-btn" onclick="setLayout('wide')" class="px-1 py-2 text-[11px] font-semibold rounded-xl border border-stone-300 bg-white">Wide 2x1</button>
+                        <button id="layout-cinema-btn" onclick="setLayout('cinema')" class="px-1 py-2 text-[11px] font-semibold rounded-xl border border-stone-300 bg-white">Cinema 1:1</button>
+                        <button id="layout-chaos-btn" onclick="setLayout('chaos')" class="px-1 py-2 text-[11px] font-semibold rounded-xl border border-stone-300 bg-white">Chaos Tilt</button>
+                        <button id="layout-horizontal-btn" onclick="setLayout('horizontal')" class="px-1 py-2 text-[11px] font-semibold rounded-xl border border-stone-300 bg-white">Grid 1x4</button>
+                        <button id="layout-double-btn" onclick="setLayout('double')" class="px-1 py-2 text-[11px] font-semibold rounded-xl border border-stone-300 bg-white">Double 2x2</button>
+                    </div>
+                </div>
+
+                <!-- 4. DESAIN VIBE FRAME -->
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1">🎨 4. Desain Vibe Frame</label>
+                    <select onchange="setTemplate(this.value)" class="w-full p-2 text-xs border border-stone-200 bg-stone-50 rounded-xl font-medium focus:outline-none">
+                        <option value="white">Classic White</option>
+                        <option value="dark">Minimal Dark</option>
+                        <option value="cream">Retro Cream</option>
+                        <option value="magazine">Mag Zine</option>
+                        <option value="neon">Y2K Neon</option>
+                        <option value="snapshot">Snapshot Polaroid</option>
+                        <option value="punk">Punk Tape Barcode</option>
+                        <option value="pixel">8-Bit Gaming</option>
+                        <option value="denim">Blue Denim</option>
+                        <option value="tokyo">Tokyo Midnight</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- FOOTER TOMBOL AKSYON -->
+            <div class="flex items-center justify-between border-t border-stone-100 pt-3">
+                <button onclick="resetBooth()" class="text-xs uppercase tracking-widest text-stone-400 hover:text-stone-900 font-bold transition-colors">Reset</button>
+                <button id="snap-btn" onclick="takePhoto()" class="w-12 h-12 bg-stone-900 text-white rounded-full flex items-center justify-center font-syne text-xs tracking-wider hover:scale-105 active:scale-95 transition-all shadow-md border-4 border-stone-100">SNAP</button>
+                <div class="w-10"></div>
+            </div>
+        </div>
+
+        <!-- AREA PREVIEW KANAN -->
+        <div class="lg:col-span-5 flex flex-col items-center justify-start lg:sticky lg:top-6 w-full space-y-4">
+            <div id="preview-wrapper" class="w-full max-w-[250px] transition-all duration-300 mx-auto">
+                <div id="photo-strip" class="w-full frame-white pl-6 pr-6 pt-7 pb-5 shadow-xl flex flex-col items-center rounded-sm relative overflow-hidden">
+                    
+                    <div id="noise-layer" class="noise z-[5] hidden"></div>
+
+                    <!-- DEKORASI LINGKUP FRAME -->
+                    <div id="side-decor-top" class="absolute top-1.5 inset-x-0 text-center text-[7px] font-syne tracking-[0.3em] uppercase opacity-35 font-bold select-none z-20">✦ RH BOOTH CAPSULE STUDIO ✦</div>
+                    <div id="side-decor-left" class="absolute left-1.5 top-7 bottom-24 flex flex-col items-center justify-center text-[7px] font-syne tracking-[0.25em] opacity-35 font-bold select-none z-20 vertical-text-left"><span>RH BOOTH — STORIES FROM TODAY</span></div>
+                    <div id="side-decor-right" class="absolute right-1.5 top-7 bottom-24 flex flex-col items-center justify-center text-[7px] font-syne tracking-[0.25em] opacity-35 font-bold select-none z-20 vertical-text-right"><span>RH BOOTH — STORIES FROM TODAY</span></div>
+
+                    <div id="photos-container" class="w-full flex flex-col space-y-2.5 relative z-10 overflow-hidden rounded-sm">
+                        <div id="frame-over-magazine" class="absolute inset-0 z-30 pointer-events-none border-[3px] border-black hidden"></div>
+
+                        <!-- SLOT CANVAS DIGITAL FOTO -->
+                        <div id="p-slot-1" class="w-full aspect-[4/3] bg-stone-100/40 overflow-hidden relative border border-stone-900/5 rounded-sm transition-all z-10">
+                            <canvas id="canvas1" class="w-full h-full object-cover -scale-x-100 hidden"></canvas>
+                        </div>
+                        <div id="p-slot-2" class="w-full aspect-[4/3] bg-stone-100/40 overflow-hidden relative border border-stone-900/5 rounded-sm transition-all z-10">
+                            <canvas id="canvas2" class="w-full h-full object-cover -scale-x-100 hidden"></canvas>
+                        </div>
+                        <div id="p-slot-3" class="w-full aspect-[4/3] bg-stone-100/40 overflow-hidden relative border border-stone-900/5 rounded-sm transition-all z-10">
+                            <canvas id="canvas3" class="w-full h-full object-cover -scale-x-100 hidden"></canvas>
+                        </div>
+                        <div id="p-slot-4" class="w-full aspect-[4/3] bg-stone-100/40 overflow-hidden relative border border-stone-900/5 rounded-sm transition-all z-10">
+                            <canvas id="canvas4" class="w-full h-full object-cover -scale-x-100 hidden"></canvas>
+                        </div>
+                    </div>
+
+                    <div id="frame-over-snapshot" class="absolute inset-0 z-20 pointer-events-none p-3 hidden">
+                        <div class="absolute top-1 left-3 text-[#A8A29E] font-special-elite text-xl transform -rotate-12">#RH01</div>
+                    </div>
+
+                    <div id="branding-container" class="text-center pt-3 w-full z-20 relative">
+                        <p class="font-syne text-[11px] tracking-widest font-extrabold" id="brand-text">RH BOOTH</p>
+                        <p class="text-[8px] opacity-60 uppercase tracking-widest mt-0.5" id="strip-date">2026 / PREMIUM CAPSULE</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TOMBOL DOWNLOAD UTAMA -->
+            <button id="download-btn" onclick="downloadStrip()" class="w-full max-w-[250px] py-2.5 bg-stone-900 text-white text-[11px] uppercase tracking-widest rounded-xl hover:bg-stone-800 disabled:opacity-20 font-semibold shadow-sm transition-all" disabled>Download Image</button>
+
+            <!-- SEKSI BERBAGI DIGITAL (DIGITAL SHARING) -->
+            <div id="digital-sharing-section" class="w-full max-w-[250px] bg-white border border-stone-200/80 rounded-2xl p-4 hidden shadow-sm transition-all">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-3 text-center">📲 Berbagi Digital</h3>
+                
+                <button id="generate-qr-btn" onclick="generateQRSharing()" class="w-full py-2 bg-emerald-600 text-white text-[10px] uppercase tracking-widest rounded-xl hover:bg-emerald-700 font-semibold transition-all">
+                    Generate QR Sharing
+                </button>
+
+                <div id="qr-result-container" class="mt-4 flex flex-col items-center hidden space-y-3">
+                    <div id="qrcode" class="p-2 bg-white border border-stone-200 rounded-lg"></div>
+                    <p class="text-[9px] text-stone-400 text-center">Pindai QR untuk mengunduh versi digital langsung ke ponsel pintar Anda.</p>
+                    
+                    <!-- Tombol Sosial Media & Salin Link -->
+                    <div class="w-full grid grid-cols-3 gap-1 pt-2 border-t border-stone-100">
+                        <button onclick="shareTo('wa')" class="py-1.5 bg-green-500 text-white text-[9px] font-semibold rounded-lg hover:bg-green-600 text-center">WA</button>
+                        <button onclick="shareTo('tg')" class="py-1.5 bg-sky-500 text-white text-[9px] font-semibold rounded-lg hover:bg-sky-600 text-center">Telegram</button>
+                        <button onclick="copyShareLink()" class="py-1.5 bg-stone-100 text-stone-700 text-[9px] font-semibold rounded-lg hover:bg-stone-200 text-center">Copy</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- KOMPONEN MODAL THEME-ADAPTIVE (NOTIFIKASI MODERN) -->
+    <div id="custom-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 hidden opacity-0 transition-opacity duration-300">
+        <div id="modal-box" class="w-full max-w-sm rounded-2xl p-6 shadow-2xl transform scale-95 transition-transform duration-300 border">
+            <h4 id="modal-title" class="text-sm font-bold uppercase tracking-wider mb-2">Notifikasi</h4>
+            <p id="modal-message" class="text-xs leading-relaxed mb-5 opacity-90">Pesan notifikasi di sini.</p>
+            <div class="flex justify-end">
+                <button id="modal-close-btn" onclick="closeCustomModal()" class="px-4 py-2 text-[10px] uppercase tracking-widest font-bold rounded-xl transition-all shadow-sm">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center text-[10px] text-stone-400 w-full max-w-6xl border-t border-stone-200 pt-3 mt-4">
+        &copy; 2026 RH Booth Studio. Smart Rendering Engine Core.
+    </footer>
+
+    <script>
+        const video = document.getElementById('video');
+        const cameraSelect = document.getElementById('camera-select');
+        const countdownEl = document.getElementById('countdown');
+        const slotCountEl = document.getElementById('slot-count');
+        const downloadBtn = document.getElementById('download-btn');
+        const previewWrapper = document.getElementById('preview-wrapper');
+        const photoStrip = document.getElementById('photo-strip');
+        const photosContainer = document.getElementById('photos-container');
+        
+        // Element sharing digital
+        const sharingSection = document.getElementById('digital-sharing-section');
+        const qrResultContainer = document.getElementById('qr-result-container');
+        const qrcodeElement = document.getElementById('qrcode');
+
+        // Element Custom Modal
+        const customModal = document.getElementById('custom-modal');
+        const modalBox = document.getElementById('modal-box');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+
+        const guideWide = document.getElementById('guide-wide');
+        const guideCinema = document.getElementById('guide-cinema');
+
+        let currentSlot = 1;
+        let activeTemplate = 'white';
+        let activeLayout = 'vertical';
+        let currentStream = null;
+        let computedShareUrl = ""; 
+
+        const templateData = {
+            white: { bg: '#FFFFFF', text: '#1A1A1A', sub: '#A8A29E', font: "'Plus Jakarta Sans', sans-serif" },
+            dark: { bg: '#1A1A1A', text: '#FDFBF7', sub: '#78716C', font: "'Plus Jakarta Sans', sans-serif" },
+            cream: { bg: '#F4EBE1', text: '#6E5A44', sub: '#A39281', font: "'Plus Jakarta Sans', sans-serif" },
+            neon: { bg: '#0F172A', text: '#38BDF8', sub: '#0284C7', font: "'Plus Jakarta Sans', sans-serif" },
+            magazine: { bg: '#FFFFFF', text: '#1A1A1A', sub: '#A8A29E', font: "'Syne', sans-serif" },
+            snapshot: { bg: '#F8FAFC', text: '#334155', sub: '#A8A29E', font: "'Special Elite', cursive" },
+            punk: { bg: '#E11D48', text: '#111827', sub: '#111827', font: "'Libre Barcode 39 Text', cursive" },
+            pixel: { bg: '#111827', text: '#FBBF24', sub: '#A16207', font: "'Plus Jakarta Sans', sans-serif" },
+            denim: { bg: '#1E3A8A', text: '#93C5FD', sub: '#60A5FA', font: "'Plus Jakarta Sans', sans-serif" },
+            tokyo: { bg: '#2E1065', text: '#F472B6', sub: '#C084FC', font: "'Space Grotesk', sans-serif" }
+        };
+
+        // FUNGSI BARU: Pemanggil Modal Kustom Menyesuaikan Tema Aktif
+        function showCustomModal(title, message) {
+            const theme = templateData[activeTemplate];
+            
+            // Konfigurasi style boks utama modal
+            modalBox.style.backgroundColor = theme.bg;
+            modalBox.style.color = theme.text;
+            modalBox.style.borderColor = theme.sub;
+            modalBox.style.fontFamily = theme.font;
+
+            // Konfigurasi tombol close modal (Inversi warna dari latar belakang)
+            modalCloseBtn.style.backgroundColor = theme.text;
+            modalCloseBtn.style.color = theme.bg;
+
+            // Khusus tema neon/denim tambahkan efek border dekoratif
+            if (activeTemplate === 'neon') {
+                modalBox.style.border = "2px solid #38BDF8";
+            } else if (activeTemplate === 'denim') {
+                modalBox.style.border = "2px dashed #93C5FD";
+            } else {
+                modalBox.style.border = "1px solid rgba(0,0,0,0.1)";
+            }
+
+            modalTitle.innerText = title;
+            modalMessage.innerText = message;
+
+            // Efek transisi masuk (fade-in & scale)
+            customModal.classList.remove('hidden');
+            setTimeout(() => {
+                customModal.classList.remove('opacity-0');
+                modalBox.classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeCustomModal() {
+            customModal.classList.add('opacity-0');
+            modalBox.classList.add('scale-95');
+            setTimeout(() => {
+                customModal.classList.add('hidden');
+            }, 300);
+        }
+
+        async function initCameraDevices() {
+            try {
+                const initialStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                initialStream.getTracks().forEach(track => track.stop());
+
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const videoDevices = devices.filter(device => device.kind === 'videoinput');
+                
+                cameraSelect.innerHTML = '';
+                if (videoDevices.length === 0) {
+                    cameraSelect.innerHTML = '<option value="">Kamera tidak terdeteksi</option>';
+                    return;
+                }
+
+                videoDevices.forEach((device, index) => {
+                    const option = document.createElement('option');
+                    option.value = device.deviceId;
+                    option.text = device.label || `Kamera ${index + 1}`;
+                    cameraSelect.appendChild(option);
+                });
+
+                let autoSelectedId = videoDevices[0].deviceId;
+                const external = videoDevices.find(d => {
+                    const lbl = d.label.toLowerCase();
+                    return lbl.includes('usb') || lbl.includes('cam') || lbl.includes('capture') || lbl.includes('video');
+                });
+                const backCam = videoDevices.find(d => d.label.toLowerCase().includes('back') || d.label.toLowerCase().includes('environment'));
+
+                if (external) autoSelectedId = external.deviceId;
+                else if (backCam) autoSelectedId = backCam.deviceId;
+
+                cameraSelect.value = autoSelectedId;
+                await startCamera(autoSelectedId);
+
+            } catch (err) {
+                console.error("Gagal mendapatkan daftar kamera:", err);
+                showCustomModal("Akses Gagal", "Izin kamera ditolak atau perangkat tidak mendukung.");
+            }
+        }
+
+        async function startCamera(deviceId) {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+            }
+            const constraints = {
+                video: {
+                    deviceId: deviceId ? { exact: deviceId } : undefined,
+                    width: { ideal: 1920 },
+                    height: { ideal: 1080 }
+                },
+                audio: false
+            };
+            try {
+                currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = currentStream;
+            } catch (err) {
+                console.error("Gagal memuat kamera terpilih:", err);
+                if(deviceId) startCamera(null);
+            }
+        }
+
+        function switchCamera(deviceId) {
+            if (deviceId) startCamera(deviceId);
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            initCameraDevices();
+            setLayout('vertical');
+        });
+
+        function setFilter(filterName) {
+            video.className = "w-full h-full object-cover -scale-x-100 " + `filter-${filterName}`;
+        }
+
+        function setTemplate(theme) {
+            activeTemplate = theme;
+            photoStrip.className = `w-full pl-6 pr-6 pt-7 pb-5 shadow-xl flex flex-col items-center rounded-sm frame-${theme} relative overflow-hidden`;
+
+            document.querySelectorAll('[id^="frame-over-"]').forEach(el => el.classList.add('hidden'));
+            document.getElementById('branding-container').style.opacity = 1;
+            document.getElementById('noise-layer').classList.add('hidden');
+
+            const sideTop = document.getElementById('side-decor-top');
+            const sideLeft = document.getElementById('side-decor-left');
+            const sideRight = document.getElementById('side-decor-right');
+            sideTop.style.color = templateData[theme].text;
+            sideLeft.style.color = templateData[theme].text;
+            sideRight.style.color = templateData[theme].text;
+
+            if (theme === 'magazine') {
+                document.getElementById('frame-over-magazine').classList.remove('hidden');
+                document.getElementById('brand-text').innerText = "RH.MAGAZINE";
+            } else {
+                document.getElementById('brand-text').innerText = "RH BOOTH";
+            }
+
+            if (theme === 'snapshot') document.getElementById('frame-over-snapshot').classList.remove('hidden');
+            if (['snapshot', 'punk', 'cream', 'denim'].includes(theme)) document.getElementById('noise-layer').classList.remove('hidden');
+        }
+
+        function setLayout(layout) {
+            activeLayout = layout;
+
+            document.querySelectorAll('[id^="layout-"]').forEach(btn => btn.className = "px-1 py-2 text-[11px] font-semibold rounded-xl border border-stone-300 bg-white text-stone-900");
+            document.getElementById(`layout-${layout}-btn`).className = "px-1 py-2 text-[11px] font-semibold rounded-xl border border-stone-900 bg-stone-900 text-white";
+
+            guideWide.classList.add('hidden');
+            guideCinema.classList.add('hidden');
+            if (layout === 'wide') guideWide.classList.remove('hidden');
+            if (layout === 'cinema') guideCinema.classList.remove('hidden');
+
+            const sideTop = document.getElementById('side-decor-top');
+            const sideLeft = document.getElementById('side-decor-left');
+            const sideRight = document.getElementById('side-decor-right');
+            
+            if (['grid', 'wide', 'horizontal', 'double'].includes(layout)) {
+                sideTop.classList.add('hidden'); sideLeft.classList.add('hidden'); sideRight.classList.add('hidden');
+            } else {
+                sideTop.classList.remove('hidden'); sideLeft.classList.remove('hidden'); sideRight.classList.remove('hidden');
+            }
+
+            document.querySelectorAll('[id^="p-slot-"]').forEach(el => {
+                el.style.transform = '';
+                el.className = "w-full overflow-hidden relative border border-stone-900/5 rounded-sm transition-all z-10";
+                el.classList.remove('aspect-[4/3]', 'aspect-[16/9]', 'aspect-square');
+            });
+
+            let wrapperWidth = "230px";
+            if (layout === 'vertical') {
+                wrapperWidth = "230px";
+                photosContainer.className = "w-full flex flex-col space-y-2.5 relative z-10 overflow-hidden rounded-sm";
+                document.querySelectorAll('[id^="p-slot-"]').forEach(el => el.classList.add('aspect-[4/3]'));
+            }
+            else if (layout === 'grid') {
+                wrapperWidth = "320px";
+                photosContainer.className = "w-full grid grid-cols-2 gap-2 space-y-0 relative z-10 overflow-hidden rounded-sm";
+                document.querySelectorAll('[id^="p-slot-"]').forEach(el => el.classList.add('aspect-[4/3]'));
+            }
+            else if (layout === 'wide') {
+                wrapperWidth = "340px";
+                photosContainer.className = "w-full grid grid-cols-2 gap-2 space-y-0 relative z-10 overflow-hidden rounded-sm";
+                document.querySelectorAll('[id^="p-slot-"]').forEach(el => el.classList.add('aspect-[16/9]'));
+            }
+            else if (layout === 'cinema') {
+                wrapperWidth = "230px";
+                photosContainer.className = "w-full flex flex-col space-y-2.5 relative z-10 overflow-hidden rounded-sm";
+                document.querySelectorAll('[id^="p-slot-"]').forEach(el => el.classList.add('aspect-square'));
+            }
+            else if (layout === 'chaos') {
+                wrapperWidth = "230px";
+                photosContainer.className = "w-full flex flex-col space-y-1.5 py-1 relative z-10 overflow-hidden rounded-sm";
+                document.querySelectorAll('[id^="p-slot-"]').forEach(el => el.classList.add('aspect-[4/3]'));
+
+                document.getElementById('p-slot-1').style.transform = 'rotate(-2.5deg) translateX(-2px)';
+                document.getElementById('p-slot-2').style.transform = 'rotate(2.5deg) translateX(2px)';
+                document.getElementById('p-slot-3').style.transform = 'rotate(-1.5deg) scale(0.98)';
+                document.getElementById('p-slot-4').style.transform = 'rotate(1.5deg) scale(1.01)';
+            }
+            else if (layout === 'horizontal') {
+                wrapperWidth = "500px";
+                photosContainer.className = "w-full grid grid-cols-4 gap-2 space-y-0 relative z-10 overflow-hidden rounded-sm";
+                document.querySelectorAll('[id^="p-slot-"]').forEach(el => el.classList.add('aspect-[4/3]'));
+            }
+            else if (layout === 'double') {
+                wrapperWidth = "340px";
+                photosContainer.className = "w-full grid grid-cols-2 gap-3 space-y-0 relative z-10 overflow-hidden rounded-sm";
+                document.querySelectorAll('[id^="p-slot-"]').forEach(el => el.classList.add('aspect-[4/3]'));
+            }
+
+            previewWrapper.style.maxWidth = wrapperWidth;
+            downloadBtn.style.maxWidth = wrapperWidth;
+            sharingSection.style.maxWidth = wrapperWidth;
+        }
+
+        function takePhoto() {
+            if (currentSlot > 4) return;
+            let timeLeft = 3; countdownEl.classList.remove('hidden'); countdownEl.innerText = timeLeft;
+            const timer = setInterval(() => {
+                timeLeft--;
+                if (timeLeft > 0) { countdownEl.innerText = timeLeft; }
+                else {
+                    clearInterval(timer); countdownEl.classList.add('hidden');
+                    captureFrame();
+                }
+            }, 1000);
+        }
+
+        function captureFrame() {
+            const canvas = document.getElementById(`canvas${currentSlot}`);
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+
+            ctx.filter = getComputedStyle(video).filter;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            canvas.classList.remove('hidden');
+            slotCountEl.innerText = currentSlot; currentSlot++;
+
+            if (currentSlot > 4) {
+                document.getElementById('snap-btn').disabled = true;
+                downloadBtn.disabled = false;
+                sharingSection.classList.remove('hidden');
+            }
+        }
+
+        function resetBooth() {
+            currentSlot = 1; slotCountEl.innerText = '0';
+            document.getElementById('snap-btn').disabled = false; downloadBtn.disabled = true;
+            sharingSection.classList.add('hidden');
+            qrResultContainer.classList.add('hidden');
+            qrcodeElement.innerHTML = '';
+            
+            for (let i = 1; i <= 4; i++) {
+                const canvas = document.getElementById(`canvas${i}`);
+                const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height);
+                canvas.classList.add('hidden');
+            }
+        }
+
+        function generateQRSharing() {
+            qrcodeElement.innerHTML = '';
+            
+            const uniqueId = Date.now();
+            computedShareUrl = `https://rhbooth.storage.live/shared/strip-${uniqueId}.png`;
+
+            new QRCode(qrcodeElement, {
+                text: computedShareUrl,
+                width: 130,
+                height: 130,
+                colorDark: "#1a1a1a",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            qrResultContainer.classList.remove('hidden');
+        }
+
+        // Kustomisasi Notifikasi pada Salin Tautan
+        function copyShareLink() {
+            if (!computedShareUrl) return;
+            navigator.clipboard.writeText(computedShareUrl);
+            showCustomModal("Salin Berhasil", "Tautan digital berhasil disalin ke papan klip device Anda!");
+        }
+
+        function shareTo(platform) {
+            if (!computedShareUrl) return;
+            const message = encodeURIComponent(`Halo! Lihat hasil cetak keseruan momen foto saya di RH Booth Premium Studio lewat link berikut: ${computedShareUrl}`);
+            let url = "";
+            
+            if (platform === 'wa') url = `https://api.whatsapp.com/send?text=${message}`;
+            if (platform === 'tg') url = `https://t.me/share/url?url=${encodeURIComponent(computedShareUrl)}&text=${encodeURIComponent("Hasil Foto RH Booth")}`;
+            
+            window.open(url, '_blank');
+        }
+
+        function downloadStrip() {
+            const finalCanvas = document.createElement('canvas'); const fCtx = finalCanvas.getContext('2d');
+
+            const paddingLeftRight = 65;
+            const paddingTop = 65;
+            const itemWidth = 400; let itemHeight = 300;
+            const spacing = 22; const bottomBranding = 120;
+            const data = templateData[activeTemplate];
+
+            if (activeLayout === 'wide') itemHeight = 225;
+            if (activeLayout === 'cinema') itemHeight = 400;
+
+            let totalPhotosHeight = 0;
+            
+            if (activeLayout === 'vertical' || activeLayout === 'chaos' || activeLayout === 'cinema') {
+                totalPhotosHeight = (itemHeight * 4) + (spacing * 3);
+                finalCanvas.width = itemWidth + (paddingLeftRight * 2);
+            } else if (activeLayout === 'grid' || activeLayout === 'wide' || activeLayout === 'double') {
+                totalPhotosHeight = (itemHeight * 2) + spacing;
+                finalCanvas.width = (itemWidth * 2) + spacing + (paddingLeftRight * 2);
+            } else if (activeLayout === 'horizontal') {
+                totalPhotosHeight = itemHeight;
+                finalCanvas.width = (itemWidth * 4) + (spacing * 3) + (paddingLeftRight * 2);
+            }
+            
+            finalCanvas.height = totalPhotosHeight + (paddingTop * 2) + bottomBranding;
+
+            fCtx.fillStyle = data.bg; fCtx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+
+            if (activeTemplate === 'neon') {
+                fCtx.strokeStyle = '#38BDF8'; fCtx.lineWidth = 10; fCtx.strokeRect(5, 5, finalCanvas.width - 10, finalCanvas.height - 10);
+            } else if (activeTemplate === 'denim') {
+                fCtx.strokeStyle = '#93C5FD'; fCtx.lineWidth = 6; fCtx.setLineDash([12, 12]);
+                fCtx.strokeRect(10, 10, finalCanvas.width - 20, finalCanvas.height - 20); fCtx.setLineDash([]);
+            }
+
+            if (!['grid', 'wide', 'horizontal', 'double'].includes(activeLayout)) {
+                fCtx.save(); fCtx.fillStyle = data.text; fCtx.globalAlpha = 0.35; fCtx.letterSpacing = "4px";
+                fCtx.font = `bold 10px ${data.font}`; fCtx.textBaseline = "middle"; fCtx.textAlign = "center";
+                fCtx.fillText("✦ RH BOOTH CAPSULE STUDIO ✦", finalCanvas.width / 2, 32);
+
+                let textYCenter = (paddingTop + (totalPhotosHeight / 2));
+                fCtx.save(); fCtx.translate(25, textYCenter); fCtx.rotate(-Math.PI / 2); fCtx.fillText("RH BOOTH — STORIES FROM TODAY", 0, 0); fCtx.restore();
+                fCtx.save(); fCtx.translate(finalCanvas.width - 25, textYCenter); fCtx.rotate(Math.PI / 2); fCtx.fillText("RH BOOTH — STORIES FROM TODAY", 0, 0); fCtx.restore();
+                fCtx.restore();
+            }
+
+            for (let i = 1; i <= 4; i++) {
+                const sourceCanvas = document.getElementById(`canvas${i}`);
+                let xPos, yPos, rotation = 0;
+
+                if (activeLayout === 'vertical' || activeLayout === 'cinema') {
+                    xPos = paddingLeftRight; yPos = paddingTop + ((i - 1) * (itemHeight + spacing));
+                } else if (activeLayout === 'grid' || activeLayout === 'wide') {
+                    const col = (i - 1) % 2; const row = Math.floor((i - 1) / 2);
+                    xPos = paddingLeftRight + (col * (itemWidth + spacing)); yPos = paddingTop + (row * (itemHeight + spacing));
+                } else if (activeLayout === 'chaos') {
+                    xPos = paddingLeftRight; yPos = paddingTop + ((i - 1) * (itemHeight + (spacing / 2)));
+                    if (i === 1) { rotation = -2.5 * Math.PI / 180; xPos -= 2; }
+                    if (i === 2) { rotation = 2.5 * Math.PI / 180; xPos += 2; }
+                    if (i === 3) { rotation = -1.5 * Math.PI / 180; }
+                    if (i === 4) { rotation = 1.5 * Math.PI / 180; }
+                } else if (activeLayout === 'horizontal') {
+                    xPos = paddingLeftRight + ((i - 1) * (itemWidth + spacing)); yPos = paddingTop;
+                } else if (activeLayout === 'double') {
+                    if (i === 1) { xPos = paddingLeftRight; yPos = paddingTop; }
+                    if (i === 2) { xPos = paddingLeftRight; yPos = paddingTop + itemHeight + spacing; }
+                    if (i === 3) { xPos = paddingLeftRight + itemWidth + spacing; yPos = paddingTop; }
+                    if (i === 4) { xPos = paddingLeftRight + itemWidth + spacing; yPos = paddingTop + itemHeight + spacing; }
+                }
+
+                fCtx.save();
+                if (rotation !== 0) {
+                    fCtx.translate(xPos + itemWidth / 2, yPos + itemHeight / 2); fCtx.rotate(rotation);
+                    fCtx.translate(-(xPos + itemWidth / 2), -(yPos + itemHeight / 2));
+                }
+
+                fCtx.translate(xPos + itemWidth, yPos); fCtx.scale(-1, 1);
+
+                if (activeLayout === 'wide') {
+                    const srcHeight = sourceCanvas.width * (9 / 16); const srcY = (sourceCanvas.height - srcHeight) / 2;
+                    fCtx.drawImage(sourceCanvas, 0, srcY, sourceCanvas.width, srcHeight, 0, 0, itemWidth, itemHeight);
+                } else if (activeLayout === 'cinema') {
+                    const srcSize = Math.min(sourceCanvas.width, sourceCanvas.height);
+                    const srcX = (sourceCanvas.width - srcSize) / 2; const srcY = (sourceCanvas.height - srcSize) / 2;
+                    fCtx.drawImage(sourceCanvas, srcX, srcY, srcSize, srcSize, 0, 0, itemWidth, itemHeight);
+                } else {
+                    fCtx.drawImage(sourceCanvas, 0, 0, itemWidth, itemHeight);
+                }
+                fCtx.restore();
+
+                if (activeTemplate === 'magazine') {
+                    fCtx.strokeStyle = '#000000'; fCtx.lineWidth = 4; fCtx.strokeRect(xPos, yPos, itemWidth, itemHeight);
+                }
+            }
+
+            fCtx.fillStyle = data.text; fCtx.textAlign = 'center';
+            if (activeTemplate === 'magazine') {
+                fCtx.font = `bold 26px ${data.font}`; fCtx.fillText('RH.MAGAZINE', finalCanvas.width / 2, finalCanvas.height - 60);
+                fCtx.fillStyle = data.sub; fCtx.font = `11px ${data.font}`; fCtx.fillText(`ISSUE 01 / PREMIUM CAP-STUDIO`, finalCanvas.width / 2, finalCanvas.height - 35);
+            } else {
+                fCtx.font = `bold 24px ${data.font}`; fCtx.fillText('RH BOOTH', finalCanvas.width / 2, finalCanvas.height - 60);
+                fCtx.fillStyle = data.sub; fCtx.font = `11px ${data.font}`; fCtx.fillText(`2026 / PREMIUM CAPSULE`, finalCanvas.width / 2, finalCanvas.height - 35);
+            }
+
+            const link = document.createElement('a');
+            link.download = `rhbooth-${activeLayout}-${Date.now()}.png`; 
+            link.href = finalCanvas.toDataURL('image/png'); 
+            link.click();
+        }
+    </script>
+</body>
+
+</html>
